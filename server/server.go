@@ -3,6 +3,7 @@ package server
 import (
 	"fmt"
 	"net"
+	"os"
 	"sync"
 
 	"go.uber.org/zap"
@@ -62,6 +63,18 @@ func (fotu *fotuServer) mainLoop(wg *sync.WaitGroup) error {
 			continue
 		}
 		zap.S().Debugw("FOTUMUD Accepting Connection", "remoteAddr", conn.RemoteAddr().String())
+		fotuTxt, err := os.ReadFile("assets/ascii/login-screens/fotu.art")
+		if err != nil {
+			zap.S().Errorw("FOTUMUD Failed to Read Title File", "error", err)
+		}
+		fotuImage, err := os.ReadFile("assets/ascii/login-screens/unicorn-stampede.art")
+		if err != nil {
+			zap.S().Errorw("FOTUMUD Failed to Read Title File", "error", err)
+		}
+		conn.Write(fotuTxt)
+		conn.Write([]byte("\n\n"))
+		conn.Write(fotuImage)
+		conn.Write([]byte("\n\n"))
 		conn.Write([]byte("FOTUMUD is almost open for bizniss\n"))
 		conn.Close()
 	}

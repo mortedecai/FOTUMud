@@ -1,0 +1,16 @@
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: fotumud
+      POSTGRES_PASSWORD: fotuP4ssw0rd
+      POSTGRES_DB: fotumud
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U aidl -d boywonder" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
