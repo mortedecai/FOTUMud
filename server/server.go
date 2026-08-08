@@ -61,6 +61,7 @@ func (fotu *fotuServer) mainLoop(wg *sync.WaitGroup) error {
 			zap.S().Errorw("FOTUMUD Failed to Accept", "error", err)
 			continue
 		}
+		zap.S().Debugw("FOTUMUD Accepting Connection", "remoteAddr", conn.RemoteAddr().String())
 		conn.Write([]byte("FOTUMUD is almost open for bizniss\n"))
 		conn.Close()
 	}
