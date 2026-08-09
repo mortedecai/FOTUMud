@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MAIN_PKG="./cmd/mud"
+DEFAULT_OUT="bin/fotumud"
+
+usage() {
+    cat <<EOF
+Usage: ./project <command> [options]
+
+Commands:
+  build [-o output] [-d]  Build fotumud (default: ${DEFAULT_OUT})
+  run                     Build to a temp location, run, then delete
+  clean                   Remove all files from bin/
+EOF
+    exit 1
+}
+
+do_tidy() {
+    go mod tidy
+}
+
+do_build() {
+    local OPTIND=1
+    local out="${DEFAULT_OUT}"
+    local debug=false
+
+    while getopts "o:d" opt; do
+        case "${opt}" in
+            o) out="${OPTARG}" ;;
+            d) debug=true ;;
+            *) usage ;;
+        esac
+    done
+
+    do_tidy
+    mkdir -p "$(dirname "${out}")"
+
+    local args=("go" "build" "-o" "${out}")
+    ${debug} && args+=("-gcflags=all=-N -l")
+    args+=("${MAIN_PKG}")
+
+    "${args[@]}"
+}
+
+do_run() {
+    local tmp
+    tmp="$(mktemp /tmp/fotumud-XXXXXX)"
+    trap 'rm -f "${tmp}"' EXIT
+
+    do_tidy
+    go build -o "${tmp}" "${MAIN_PKG}"
+    "${tmp}" run
+}
+
+do_clean() {
+    [[ -d "bin" ]] || return 0
+    find "bin" -mindepth 1 -delete
+}
+
+[[ $# -lt 1 ]] && usage
+
+cmd="${1}"
+shift
+
+case "${cmd}" in
+    build) do_build "$@" ;;
+    run)   do_run ;;
+    clean) do_clean ;;
+    *)     usage ;;
+esac

@@ -3,7 +3,6 @@ package server
 import (
 	"fmt"
 	"net"
-	"os"
 	"sync"
 
 	"go.uber.org/zap"
@@ -30,6 +29,7 @@ type fotuServer struct {
 	port     int
 	listener net.Listener
 	running  bool
+	greeter  Greeter
 }
 
 func (fotu *fotuServer) Run() error {
@@ -48,6 +48,9 @@ func (fotu *fotuServer) Run() error {
 	return mainErr
 }
 
+const fotuTitle = "assets/ascii/login-screens/fotu.art"
+const stampedeArt = "assets/ascii/login-screens/unicorn-stampede.art"
+
 func (fotu *fotuServer) mainLoop(wg *sync.WaitGroup) error {
 	fotu.running = true
 	defer fotu.listener.Close()
@@ -57,26 +60,41 @@ func (fotu *fotuServer) mainLoop(wg *sync.WaitGroup) error {
 			zap.S().Debugw("FOTUMud Shutting Down", "running", fotu.running)
 			break
 		}
-		conn, err := fotu.listener.Accept()
+		c, err := fotu.listener.Accept()
 		if err != nil {
 			zap.S().Errorw("FOTUMUD Failed to Accept", "error", err)
 			continue
 		}
-		zap.S().Debugw("FOTUMUD Accepting Connection", "remoteAddr", conn.RemoteAddr().String())
-		fotuTxt, err := os.ReadFile("assets/ascii/login-screens/fotu.art")
-		if err != nil {
-			zap.S().Errorw("FOTUMUD Failed to Read Title File", "error", err)
-		}
-		fotuImage, err := os.ReadFile("assets/ascii/login-screens/unicorn-stampede.art")
-		if err != nil {
-			zap.S().Errorw("FOTUMUD Failed to Read Title File", "error", err)
-		}
-		conn.Write(fotuTxt)
-		conn.Write([]byte("\n\n"))
-		conn.Write(fotuImage)
-		conn.Write([]byte("\n\n"))
-		conn.Write([]byte("FOTUMUD is almost open for bizniss\n"))
-		conn.Close()
+		go func() {
+			wg.Add(1)
+			defer wg.Done()
+			conn, err := InitializeConnection(c)
+			if err != nil {
+				zap.S().Errorw("FOTUMUD Failed to Initialize", "error", err)
+				return
+			}
+			zap.S().Debugw("FOTUMUD Accepting Connection", "remoteAddr", conn.RemoteAddr().String())
+
+			if err = fotu.greeter.WriteTitle(conn); err != nil {
+				zap.S().Errorw("FOTUMUD Failed to WriteTitle", "error", err)
+			}
+			if _, err = conn.Write([]byte("\n\n")); err != nil {
+				zap.S().Errorw("FOTUMUD Failed to Write", "count", 1, "error", err)
+			}
+			if err = fotu.greeter.WriteGreeting(conn); err != nil {
+				zap.S().Errorw("FOTUMUD Failed to WriteGreeting", "error", err)
+			}
+			if _, err = conn.Write([]byte("\n\n")); err != nil {
+				zap.S().Errorw("FOTUMUD Failed to Write", "count", 2, "error", err)
+			}
+			if _, err = conn.Write([]byte("FOTUMUD is almost open for bizniss\n")); err != nil {
+				zap.S().Errorw("FOTUMUD Failed to Write", "count", 3, "error", err)
+			}
+			zap.S().Debugw("FOTUMUD Wrote Connection", "remoteAddr", c.RemoteAddr().String(), "Sleep", 5)
+			// TODO: Remove this once login works
+			conn.Close()
+		}()
+
 	}
 	return nil
 }
@@ -89,6 +107,7 @@ func (fotu *fotuServer) Stop() error {
 
 func CreateServer(cfg Config) (FOTUServer, error) {
 	return &fotuServer{
-		port: cfg.Port,
+		port:    cfg.Port,
+		greeter: NewSimpleGreeter(stampedeArt, fotuTitle),
 	}, nil
 }
