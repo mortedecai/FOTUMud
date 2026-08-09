@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="SqlDialectMappings">
+    <file url="file://$PROJECT_DIR$/db/flyway/project/migrations/U1_0_0__Initial_Users_Table.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/db/flyway/project/migrations/U1_0_1__Initial_Characters_Table.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/db/flyway/project/migrations/V1_0_1__Initial_Characters_Table.sql" dialect="GenericSQL" />
+  </component>
+</project>
